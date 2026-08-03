@@ -1,0 +1,77 @@
+import streamlit as st
+import tensorflow as tf
+import numpy as np
+from PIL import Image
+
+# Load trained model
+model = tf.keras.models.load_model("plant_disease_model.h5")
+
+# Disease classes
+class_names = [
+    "Tomato Early Blight",
+    "Tomato Late Blight"
+]
+
+# Image preprocessing
+def preprocess_image(image):
+    img = image.resize((224, 224))
+    img = np.array(img)
+
+    img = img / 255.0  # Normalize pixel values
+    img = np.expand_dims(img, axis=0)
+
+    return img
+
+
+# Streamlit UI
+st.title("🌱 Plant Disease Detection System")
+
+st.write(
+    "Upload a tomato leaf image to detect whether it has Early Blight or Late Blight."
+)
+
+uploaded_file = st.file_uploader(
+    "Upload Leaf Image",
+    type=["jpg", "jpeg", "png"]
+)
+
+
+if uploaded_file:
+
+    image = Image.open(uploaded_file)
+
+    st.image(
+        image,
+        caption="Uploaded Leaf Image",
+        use_container_width=True
+    )
+
+    processed_image = preprocess_image(image)
+
+    prediction = model.predict(processed_image)
+
+    predicted_class = np.argmax(prediction)
+
+    confidence = np.max(prediction) * 100
+
+    disease = class_names[predicted_class]
+
+
+    st.success(f"Prediction: {disease}")
+
+    st.info(
+        f"Confidence: {confidence:.2f}%"
+    )
+
+
+    if disease == "Tomato Early Blight":
+        st.warning(
+            "Early Blight detected. "
+            "Consider removing infected leaves and applying appropriate fungicides."
+        )
+
+    elif disease == "Tomato Late Blight":
+        st.warning(
+            "Late Blight detected. "
+            "Immediate plant management is recommended."
+        )
